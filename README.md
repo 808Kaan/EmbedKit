@@ -1,25 +1,47 @@
-﻿# EmbedLab
+# EmbedKit
 
-Explore embedded systems in your browser before your ESP32 arrives. Move a virtual voltage slider and follow the signal from an ADC register to an LED.
+Small C99 building blocks for microcontroller applications. All state lives in caller-owned memory. Each update takes constant time and uses no heap, OS calls or board SDK.
 
-**[Download the lab](https://github.com/808Kaan/EmbedLab/archive/refs/heads/main.zip)** · Extract the folder and open **index.html**. Works offline with no dependencies.
+| Module | API | Behavior |
+| --- | --- | --- |
+| Byte FIFO | ek_push, ek_pop | Rejects overflow, preserves unread bytes |
+| Moving average | ek_mean | Averages available uint16_t samples, rounding down |
+| Button debounce | ek_update | Reports both edges after a stable interval |
 
-## First experiment
+## Try it on your computer
 
-1. Select 3 bits. Sweep from 0 to 3.3 V and watch the binary code change in eight steps.
-2. Set the input to 1.650 V. The code is 4 of 7, so the LED runs at 57.14% duty. At 12 bits the same input gives 2048 of 4095, about 50.01%.
-3. Uncheck **Drive PWM from ADC**. Set duty to 50% and double the frequency from 1 to 2 kHz. High time drops from 500 to 250 µs while mean voltage stays at 1.65 V.
+From the repository root with GCC or Clang installed:
 
-## Signal model
+```sh
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c tests/test.c -o check.exe
+./check.exe
+gcc -std=c99 -Iinclude src/embedkit.c examples/sensor.c -o sensor.exe
+./sensor.exe
+```
 
-The ideal ADC uses equal bins of width 3300 mV / 2ⁿ and saturates at the largest unsigned code. PWM maps that code linearly to duty. The scope shows a fixed 5 ms window and the LED illustrates average drive.
+The [sensor demo](examples/sensor.c) queues four simulated readings and filters them with a three-sample window. The final result is (23 + 29 + 26) / 3 = 26.
 
-This teaching model omits chip-specific attenuation, calibration, noise and PWM timer constraints. It does not emulate firmware or measure a physical board.
+## Use in firmware
 
-## Development
+Compile [src/embedkit.c](src/embedkit.c) and add [include](include) to your include path. An ESP-IDF project can also place this folder under components/embedkit using the included component file.
 
-Run `node test.js` to sweep all integer millivolt inputs at four resolutions and check waveform timing. The math lives in **model.js** and DOM updates in **app.js**.
+```c
+#include "embedkit.h"
 
-Next labs: GPIO pull-ups and debounce, UART frames, timer interrupts.
+static ek_button key = {0};
 
-Built with AI assistance.
+bool pressed(bool raw_level, uint32_t now_ms)
+{
+    return ek_update(&key, raw_level, now_ms, 20) && key.stable;
+}
+```
+
+Poll regularly with an active-high input and a millisecond counter. A change must persist across samples for 20 ms in this example. Unsigned subtraction handles a wrap during the interval. Keep observation gaps well below a full counter cycle.
+
+Zero-initialize each instance, then provide valid storage and a nonzero capacity or width. Keep storage alive and configuration fixed while in use. Serialize access if sharing state between tasks or interrupts.
+
+## Validation
+
+Host tests cover FIFO wraparound and overflow, filter warm-up and eviction, switch bounce and timer rollover. Run tests with assertions enabled. ESP-IDF integration and physical ESP32 behavior still need hardware validation.
+
+Next: non-blocking software timers and finite state machines. Developed with AI assistance.

@@ -1,0 +1,46 @@
+#include "embedkit.h"
+
+bool ek_push(ek_ring *q, uint8_t byte)
+{
+    if (!q || !q->data || q->count >= q->capacity) return false;
+    q->data[q->write] = byte;
+    if (++q->write == q->capacity) q->write = 0;
+    ++q->count;
+    return true;
+}
+
+bool ek_pop(ek_ring *q, uint8_t *byte)
+{
+    if (!q || !q->data || !byte || !q->count) return false;
+    *byte = q->data[q->read];
+    if (++q->read == q->capacity) q->read = 0;
+    --q->count;
+    return true;
+}
+
+bool ek_mean(ek_filter *f, uint16_t sample, uint16_t *result)
+{
+    if (!f || !f->samples || !f->width || !result) return false;
+    /* Remove first so the sum fits even with 65535 maximum samples. */
+    if (f->count == f->width) f->sum -= f->samples[f->next];
+    else ++f->count;
+    f->samples[f->next] = sample;
+    f->sum += sample;
+    if (++f->next == f->width) f->next = 0;
+    *result = (uint16_t)(f->sum / f->count);
+    return true;
+}
+
+bool ek_update(ek_button *b, bool raw, uint32_t now_ms, uint32_t delay_ms)
+{
+    if (!b) return false;
+    if (raw != b->candidate) {
+        b->candidate = raw;
+        b->since = now_ms;
+    }
+    /* Unsigned subtraction handles a counter rollover during debounce. */
+    if (raw == b->stable || (uint32_t)(now_ms - b->since) < delay_ms)
+        return false;
+    b->stable = raw;
+    return true;
+}

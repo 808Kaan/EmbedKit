@@ -1,0 +1,55 @@
+#include "embedkit.h"
+#include <assert.h>
+#include <stdio.h>
+
+static void fifo(void)
+{
+    uint8_t data[3], out = 99;
+    ek_ring q = {.data = data, .capacity = 3};
+    assert(!ek_pop(&q, &out) && out == 99);
+    assert(ek_push(&q, 1) && ek_push(&q, 2) && ek_push(&q, 3));
+    assert(!ek_push(&q, 4) && !ek_pop(&q, NULL));
+    assert(ek_pop(&q, &out) && out == 1);
+    assert(ek_push(&q, 4));
+    for (int i = 2; i <= 4; ++i)
+        assert(ek_pop(&q, &out) && out == i);
+    assert(!q.count);
+    assert(!ek_push(&(ek_ring){.data = data}, 1));
+}
+
+static void average(void)
+{
+    uint16_t buf[3], out;
+    ek_filter f = {.samples = buf, .width = 3};
+    assert(ek_mean(&f, 10, &out) && out == 10);
+    assert(ek_mean(&f, 11, &out) && out == 10);
+    assert(ek_mean(&f, 15, &out) && out == 12);
+    assert(ek_mean(&f, 22, &out) && out == 16);
+    assert(!ek_mean(&(ek_filter){.samples = buf}, 0, &out));
+    for (int i = 0; i < 4; ++i) assert(ek_mean(&f, UINT16_MAX, &out));
+    assert(out == UINT16_MAX);
+}
+
+static void debounce(void)
+{
+    ek_button b = {0};
+    assert(!ek_update(&b, true, 1, 5));
+    assert(!ek_update(&b, false, 3, 5));
+    assert(!ek_update(&b, true, 4, 5));
+    assert(!ek_update(&b, true, 8, 5));
+    assert(ek_update(&b, true, 9, 5) && b.stable);
+    assert(!ek_update(&b, true, 10, 5));
+    assert(!ek_update(&b, false, UINT32_MAX - 2, 5));
+    assert(!ek_update(&b, false, 1, 5));
+    assert(ek_update(&b, false, 2, 5) && !b.stable);
+    assert(ek_update(&b, true, 3, 0));
+}
+
+int main(void)
+{
+    fifo();
+    average();
+    debounce();
+    puts("FIFO, moving average and debounce passed");
+    return 0;
+}
