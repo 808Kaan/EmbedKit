@@ -1,0 +1,50 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EmbedLab • Signal bench</title>
+<link rel="stylesheet" href="style.css">
+<header><strong>⌁ EmbedLab</strong><a href="https://github.com/808Kaan/EmbedLab">GitHub ↗</a></header>
+<main>
+<small>ESP32 FUNDAMENTALS &nbsp; / &nbsp; IDEAL SIMULATION</small>
+<h1>Signal bench</h1>
+<p>Turn a voltage into a number. Turn that number into light.</p>
+<form>
+<section>
+<h2>01 &nbsp; Analog input</h2>
+<label>Input voltage <output id="volts"></output>
+<input id="mv" type="range" min="0" max="3300" value="1650"></label>
+<label>ADC resolution <select id="bits"><option value="3">3 bits</option><option value="8">8 bits</option><option value="10">10 bits</option><option value="12" selected>12 bits</option></select></label>
+<div id="binary" aria-label="ADC bits"></div>
+<p id="code"></p>
+<label><input type="checkbox" id="link" checked> Drive PWM from ADC</label>
+<hr>
+<h2>02 &nbsp; Pulse generator</h2>
+<label>Duty cycle <output id="ratio"></output>
+<input type="range" id="duty" min="0" max="100" step="any" value="50"></label>
+<label>Frequency <output id="hz"></output>
+<input type="range" id="freq" min="200" max="2000" step="50" value="1000"></label>
+<button type="reset">Reset controls</button>
+</section>
+<section>
+<h2>03 &nbsp; Output scope <i id="led" title="Simulated LED"></i></h2>
+<div class="scope">
+<small>3.3 V</small>
+<svg viewBox="0 0 600 180" role="img" aria-label="PWM waveform over five milliseconds">
+<defs><pattern id="grid" width="60" height="30" patternUnits="userSpaceOnUse"><path d="M60 0H0V30" stroke="#315158" fill="none"/></pattern></defs>
+<rect width="600" height="180" fill="url(#grid)"/>
+<path id="signal" stroke="#67f5ca" stroke-width="3" fill="none"/>
+</svg>
+<div class="axis"><span>0 V · 0 ms</span><span>2.5 ms</span><span>5 ms</span></div>
+</div>
+<div class="stats"><div>Period<b id="period"></b></div><div>High time<b id="high"></b></div><div>Mean voltage<b id="mean"></b></div></div>
+<h2>Experiment</h2>
+<p>Choose 3 bits and sweep the input. Can you find all eight brightness levels? Switch to 12 bits and compare.</p>
+<details><summary>Why does this happen?</summary><p>Each extra bit doubles the number of input bins. The highest code maps to 100% duty. Frequency changes pulse spacing while the mean stays at 3.3 V × duty fraction.</p></details>
+</section>
+</form>
+<p>Ideal 0–3.3 V model. LED glow illustrates average drive. Real ESP32 readings depend on attenuation, calibration and the chip variant.</p>
+</main>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</html>
