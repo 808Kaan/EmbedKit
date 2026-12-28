@@ -1,0 +1,22 @@
+name: Host tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and test C99
+        env:
+          CC: ${{ matrix.compiler }}
+        run: |
+          set -eu
+          "$CC" -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c tests/test.c -o check
+          ./check
+          "$CC" -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c examples/sensor.c -o sensor
+          ./sensor > actual.txt
+          printf 'raw=20 mean=20\nraw=23 mean=21\nraw=29 mean=24\nraw=26 mean=26\n' | diff -u - actual.txt

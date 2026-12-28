@@ -1,6 +1,30 @@
+![EmbedKit - portable C99 for microcontrollers](docs/embedkit.svg)
+
+[![Host tests](https://github.com/808Kaan/EmbedKit/actions/workflows/host.yml/badge.svg?branch=main)](https://github.com/808Kaan/EmbedKit/actions/workflows/host.yml)
+![C99](https://img.shields.io/badge/C-99-235771)
+![Allocation](https://img.shields.io/badge/heap-none-137660)
+
 # EmbedKit
 
-Small C99 building blocks for microcontroller applications. All state lives in caller-owned memory. Each update takes constant time and uses no heap, OS calls or board SDK.
+Queue bytes, smooth noisy readings, debounce switches and schedule periodic work in a microcontroller loop. Each operation takes constant time. You supply the storage and the clock.
+
+[Run the demo](#try-it-on-your-computer) · [Read the API](include/embedkit.h) · [Inspect the tests](tests/test.c)
+
+## How the modules fit together
+
+```mermaid
+flowchart LR
+    clock[Millisecond clock] --> timer[Software timer]
+    timer -->|sample due| read[Read sensor]
+    read --> fifo[Byte FIFO]
+    fifo --> mean[Moving average]
+    mean --> app[Application]
+    gpio[GPIO level] --> key[Debounce]
+    clock --> key
+    key -->|stable edge| app
+```
+
+This is one possible firmware design. Each module works independently. The demo below uses only the FIFO and filter.
 
 | Module | API | Behavior |
 | --- | --- | --- |
@@ -8,6 +32,40 @@ Small C99 building blocks for microcontroller applications. All state lives in c
 | Byte FIFO | ek_push, ek_pop | Rejects overflow, preserves unread bytes |
 | Moving average | ek_mean | Averages available uint16_t samples, rounding down |
 | Button debounce | ek_update | Reports both edges after a stable interval |
+
+## Try it on your computer
+
+Clone the repository and run these commands from its root with GCC or Clang installed. No board is needed.
+
+```sh
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c tests/test.c -o check.exe
+./check.exe
+gcc -std=c99 -Iinclude src/embedkit.c examples/sensor.c -o sensor.exe
+./sensor.exe
+```
+
+The [sensor demo](examples/sensor.c) queues four simulated readings and smooths them with a three-sample window.
+
+```text
+raw=20 mean=20
+raw=23 mean=21
+raw=29 mean=24
+raw=26 mean=26
+```
+
+The filter rounds down while the window fills. At the fourth reading, 20 drops out and the mean becomes (23 + 29 + 26) / 3 = 26.
+
+```c
+#include "embedkit.h"
+
+static uint16_t history[3];
+static ek_filter filter = {.samples = history, .width = 3};
+
+bool smooth_reading(uint16_t raw, uint16_t *result)
+{
+    return ek_mean(&filter, raw, result);
+}
+```
 
 ## Sample a sensor without blocking
 
@@ -28,19 +86,6 @@ bool sample_due(uint32_t now_ms)
 ```
 
 Start at 0 ms and poll in your main loop. A late poll at 350 ms returns true once. The next deadline stays at 400 ms. Pass false for a one-shot or call ek_timer_stop to cancel. Zero intervals are rejected. Use a monotonic 32-bit millisecond clock and poll before elapsed time since the last scheduled tick reaches a full clock cycle.
-
-## Try it on your computer
-
-From the repository root with GCC or Clang installed:
-
-```sh
-gcc -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c tests/test.c -o check.exe
-./check.exe
-gcc -std=c99 -Iinclude src/embedkit.c examples/sensor.c -o sensor.exe
-./sensor.exe
-```
-
-The [sensor demo](examples/sensor.c) queues four simulated readings and filters them with a three-sample window. The final result is (23 + 29 + 26) / 3 = 26.
 
 ## Use in firmware
 

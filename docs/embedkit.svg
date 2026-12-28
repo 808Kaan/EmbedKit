@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 184" width="960" height="184" role="img" aria-label="EmbedKit, portable C99 for microcontrollers">
+<rect width="960" height="184" rx="20" fill="#0b1e2c"/>
+<g fill="none" stroke="#57e6bb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+<rect x="55" y="52" width="80" height="80" rx="12"/>
+<path d="M73 39v13m22-13v13m22-13v13M73 132v13m22-13v13m22-13v13M42 70h13M42 92h13M42 114h13M135 70h13M135 92h13M135 114h13M69 98h13V79h24v19h15"/>
+</g>
+<g font-family="Arial, sans-serif"><text x="186" y="97" font-size="66" font-weight="700" fill="#fff">Embed<tspan fill="#57e6bb">Kit</tspan></text>
+<text x="190" y="135" fill="#bad3de" font-size="23">Portable C99 for microcontrollers</text></g>
+<path d="M600 108h45V64h45v44h45V64h45v44h45V64h45v44h54" fill="none" stroke="#57e6bb" stroke-width="4"/>
+<path d="M600 133h324" stroke="#436378" stroke-dasharray="4 6"/>
+</svg>
