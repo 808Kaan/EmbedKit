@@ -8,6 +8,14 @@
 extern "C" {
 #endif
 
+/* First matching transition wins. A self-loop also counts as handled. */
+typedef struct {
+    uint8_t from, event, to;
+} ek_transition;
+
+bool ek_dispatch(uint8_t *state, uint8_t event,
+                 const ek_transition *table, size_t count);
+
 /* One-shot or periodic timer. Poll at least once per uint32_t clock cycle.
  * A delayed poll coalesces missed periods into one event without phase drift. */
 typedef struct {

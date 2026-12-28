@@ -68,3 +68,16 @@ void ek_timer_stop(ek_timer *timer)
 {
     if (timer) timer->active = false;
 }
+
+bool ek_dispatch(uint8_t *state, uint8_t event,
+                 const ek_transition *table, size_t count)
+{
+    if (!state || !table) return false;
+    for (size_t i = 0; i < count; ++i) {
+        if (table[i].from == *state && table[i].event == event) {
+            *state = table[i].to;
+            return true;
+        }
+    }
+    return false;
+}

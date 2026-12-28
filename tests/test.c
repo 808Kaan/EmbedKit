@@ -66,12 +66,26 @@ static void timers(void)
     assert(ek_timer_poll(&t, 15));
 }
 
+static void transitions(void)
+{
+    const ek_transition rules[] = {{0, 1, 2}, {0, 1, 3}, {2, 1, 2}, {2, 255, 0}};
+    uint8_t state = 0;
+    assert(!ek_dispatch(NULL, 1, rules, 4));
+    assert(!ek_dispatch(&state, 1, NULL, 4));
+    assert(!ek_dispatch(&state, 1, rules, 0) && state == 0);
+    assert(ek_dispatch(&state, 1, rules, 4) && state == 2);
+    assert(!ek_dispatch(&state, 7, rules, 4) && state == 2);
+    assert(ek_dispatch(&state, 1, rules, 4) && state == 2);
+    assert(ek_dispatch(&state, 255, rules, 4) && state == 0);
+}
+
 int main(void)
 {
+    transitions();
     timers();
     fifo();
     average();
     debounce();
-    puts("Timers, FIFO, moving average and debounce passed");
+    puts("State machine, timers, FIFO, moving average and debounce passed");
     return 0;
 }

@@ -6,7 +6,7 @@
 
 # EmbedKit
 
-Queue bytes, smooth noisy readings, debounce switches and schedule periodic work in a microcontroller loop. Each operation takes constant time. You supply the storage and the clock.
+Queue bytes, smooth noisy readings, debounce switches and schedule periodic work in a microcontroller loop. The state machine scans a transition table. Other updates take constant time. You supply the storage and the clock.
 
 [Run the demo](#try-it-on-your-computer) · [Read the API](include/embedkit.h) · [Inspect the tests](tests/test.c)
 
@@ -28,6 +28,7 @@ This is one possible firmware design. Each module works independently. The demo 
 
 | Module | API | Behavior |
 | --- | --- | --- |
+| State machine | ek_dispatch | First matching state and event wins |
 | Software timer | ek_timer_start, ek_timer_poll, ek_timer_stop | One-shot or periodic, rollover aware |
 | Byte FIFO | ek_push, ek_pop | Rejects overflow, preserves unread bytes |
 | Moving average | ek_mean | Averages available uint16_t samples, rounding down |
@@ -66,6 +67,24 @@ bool smooth_reading(uint16_t raw, uint16_t *result)
     return ek_mean(&filter, raw, result);
 }
 ```
+
+## Handle a sensor fault
+
+The [state machine example](examples/machine.c) accepts a start event while idle. After a sensor error it ignores further starts until a reset.
+
+```sh
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c examples/machine.c -o machine.exe
+./machine.exe
+```
+
+```text
+handled sampling
+handled fault
+ignored fault
+handled idle
+```
+
+Pass a pointer to your current uint8_t state, an event, a table and its entry count to ek_dispatch. The first matching row handles the event, including self-loops. A missing match, empty table or null argument returns false without modifying the state. Each call scans at most the supplied row count and uses constant extra space.
 
 ## Sample a sensor without blocking
 
@@ -110,4 +129,4 @@ Zero-initialize each instance, then provide valid storage and a nonzero capacity
 
 Host tests cover FIFO wraparound and overflow, filter warm-up and eviction, switch bounce and timer rollover. Run tests with assertions enabled. ESP-IDF integration and physical ESP32 behavior still need hardware validation.
 
-Next: finite state machines. Developed with AI assistance.
+Developed with AI assistance.
