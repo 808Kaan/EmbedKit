@@ -8,6 +8,17 @@
 extern "C" {
 #endif
 
+/* One-shot or periodic timer. Poll at least once per uint32_t clock cycle.
+ * A delayed poll coalesces missed periods into one event without phase drift. */
+typedef struct {
+    uint32_t start, interval;
+    bool periodic, active;
+} ek_timer;
+
+bool ek_timer_start(ek_timer *timer, uint32_t now_ms, uint32_t interval_ms, bool periodic);
+bool ek_timer_poll(ek_timer *timer, uint32_t now_ms);
+void ek_timer_stop(ek_timer *timer);
+
 /* Zero-initialize before use. Storage must remain valid throughout use. */
 typedef struct {
     uint8_t *data;

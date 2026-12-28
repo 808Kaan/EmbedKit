@@ -4,9 +4,30 @@ Small C99 building blocks for microcontroller applications. All state lives in c
 
 | Module | API | Behavior |
 | --- | --- | --- |
+| Software timer | ek_timer_start, ek_timer_poll, ek_timer_stop | One-shot or periodic, rollover aware |
 | Byte FIFO | ek_push, ek_pop | Rejects overflow, preserves unread bytes |
 | Moving average | ek_mean | Averages available uint16_t samples, rounding down |
 | Button debounce | ek_update | Reports both edges after a stable interval |
+
+## Sample a sensor without blocking
+
+```c
+#include "embedkit.h"
+
+static ek_timer sample;
+
+void setup_sampling(uint32_t now_ms)
+{
+    ek_timer_start(&sample, now_ms, 100, true);
+}
+
+bool sample_due(uint32_t now_ms)
+{
+    return ek_timer_poll(&sample, now_ms);
+}
+```
+
+Start at 0 ms and poll in your main loop. A late poll at 350 ms returns true once. The next deadline stays at 400 ms. Pass false for a one-shot or call ek_timer_stop to cancel. Zero intervals are rejected. Use a monotonic 32-bit millisecond clock and poll before elapsed time since the last scheduled tick reaches a full clock cycle.
 
 ## Try it on your computer
 
@@ -44,4 +65,4 @@ Zero-initialize each instance, then provide valid storage and a nonzero capacity
 
 Host tests cover FIFO wraparound and overflow, filter warm-up and eviction, switch bounce and timer rollover. Run tests with assertions enabled. ESP-IDF integration and physical ESP32 behavior still need hardware validation.
 
-Next: non-blocking software timers and finite state machines. Developed with AI assistance.
+Next: finite state machines. Developed with AI assistance.

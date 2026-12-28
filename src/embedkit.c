@@ -44,3 +44,27 @@ bool ek_update(ek_button *b, bool raw, uint32_t now_ms, uint32_t delay_ms)
     b->stable = raw;
     return true;
 }
+
+bool ek_timer_start(ek_timer *timer, uint32_t now_ms, uint32_t interval_ms, bool periodic)
+{
+    if (!timer || !interval_ms) return false;
+    *timer = (ek_timer){now_ms, interval_ms, periodic, true};
+    return true;
+}
+
+bool ek_timer_poll(ek_timer *timer, uint32_t now_ms)
+{
+    if (!timer || !timer->active) return false;
+    uint32_t elapsed = now_ms - timer->start;
+    if (elapsed < timer->interval) return false;
+    if (timer->periodic)
+        timer->start = now_ms - elapsed % timer->interval;
+    else
+        timer->active = false;
+    return true;
+}
+
+void ek_timer_stop(ek_timer *timer)
+{
+    if (timer) timer->active = false;
+}

@@ -45,11 +45,33 @@ static void debounce(void)
     assert(ek_update(&b, true, 3, 0));
 }
 
+static void timers(void)
+{
+    ek_timer t = {0};
+    assert(!ek_timer_poll(&t, 0));
+    assert(!ek_timer_start(&t, 0, 0, true));
+    assert(ek_timer_start(&t, UINT32_MAX - 2, 5, false));
+    assert(!ek_timer_poll(&t, 1));
+    assert(ek_timer_poll(&t, 2));
+    assert(!ek_timer_poll(&t, 9));
+    assert(ek_timer_start(&t, 10, 10, true));
+    assert(ek_timer_poll(&t, 47));
+    assert(!ek_timer_poll(&t, 47));
+    assert(!ek_timer_poll(&t, 49));
+    assert(ek_timer_poll(&t, 50));
+    ek_timer_stop(&t);
+    assert(!ek_timer_poll(&t, 100));
+    assert(ek_timer_start(&t, UINT32_MAX - 4, 10, true));
+    assert(ek_timer_poll(&t, 7));
+    assert(ek_timer_poll(&t, 15));
+}
+
 int main(void)
 {
+    timers();
     fifo();
     average();
     debounce();
-    puts("FIFO, moving average and debounce passed");
+    puts("Timers, FIFO, moving average and debounce passed");
     return 0;
 }
