@@ -52,16 +52,23 @@ bool ek_timer_start(ek_timer *timer, uint32_t now_ms, uint32_t interval_ms, bool
     return true;
 }
 
+uint32_t ek_timer_poll_count(ek_timer *timer, uint32_t now_ms)
+{
+    if (!timer || !timer->active || !timer->interval) return 0;
+    uint32_t elapsed = now_ms - timer->start;
+    if (elapsed < timer->interval) return 0;
+    if (!timer->periodic) {
+        timer->active = false;
+        return 1;
+    }
+    uint32_t periods = elapsed / timer->interval;
+    timer->start += periods * timer->interval;
+    return periods;
+}
+
 bool ek_timer_poll(ek_timer *timer, uint32_t now_ms)
 {
-    if (!timer || !timer->active) return false;
-    uint32_t elapsed = now_ms - timer->start;
-    if (elapsed < timer->interval) return false;
-    if (timer->periodic)
-        timer->start = now_ms - elapsed % timer->interval;
-    else
-        timer->active = false;
-    return true;
+    return ek_timer_poll_count(timer, now_ms) != 0;
 }
 
 void ek_timer_stop(ek_timer *timer)

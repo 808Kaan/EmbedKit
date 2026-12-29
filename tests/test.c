@@ -79,9 +79,31 @@ static void transitions(void)
     assert(ek_dispatch(&state, 255, rules, 4) && state == 0);
 }
 
+static void period_counts(void)
+{
+    ek_timer t = {0};
+    assert(ek_timer_poll_count(NULL, 10) == 0);
+    assert(ek_timer_poll_count(&t, 10) == 0);
+    assert(ek_timer_start(&t, 0, 100, true));
+    assert(ek_timer_poll_count(&t, 350) == 3);
+    assert(!ek_timer_poll(&t, 399));
+    assert(ek_timer_poll(&t, 400));
+    assert(ek_timer_poll_count(&t, 400) == 0);
+    assert(ek_timer_start(&t, UINT32_MAX - 9, 10, true));
+    assert(ek_timer_poll_count(&t, 25) == 3);
+    assert(ek_timer_poll_count(&t, 30) == 1);
+    assert(ek_timer_start(&t, 0, 1, false));
+    assert(ek_timer_poll_count(&t, 99) == 1);
+    assert(ek_timer_poll_count(&t, 100) == 0);
+    assert(ek_timer_start(&t, 0, 1, true));
+    assert(ek_timer_poll_count(&t, UINT32_MAX) == UINT32_MAX);
+    assert(ek_timer_poll_count(&t, 0) == 1);
+}
+
 int main(void)
 {
     transitions();
+    period_counts();
     timers();
     fifo();
     average();

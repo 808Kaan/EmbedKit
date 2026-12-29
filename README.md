@@ -29,7 +29,7 @@ This is one possible firmware design. Each module works independently. The demo 
 | Module | API | Behavior |
 | --- | --- | --- |
 | State machine | ek_dispatch | First matching state and event wins |
-| Software timer | ek_timer_start, ek_timer_poll, ek_timer_stop | One-shot or periodic, rollover aware |
+| Software timer | ek_timer_start, ek_timer_poll, ek_timer_poll_count, ek_timer_stop | One-shot or periodic, rollover aware |
 | Byte FIFO | ek_push, ek_pop | Rejects overflow, preserves unread bytes |
 | Moving average | ek_mean | Averages available uint16_t samples, rounding down |
 | Button debounce | ek_update | Reports both edges after a stable interval |
@@ -105,6 +105,23 @@ bool sample_due(uint32_t now_ms)
 ```
 
 Start at 0 ms and poll in your main loop. A late poll at 350 ms returns true once. The next deadline stays at 400 ms. Pass false for a one-shot or call ek_timer_stop to cancel. Zero intervals are rejected. Use a monotonic 32-bit millisecond clock and poll before elapsed time since the last scheduled tick reaches a full clock cycle.
+
+### Count missed deadlines
+
+Use `ek_timer_poll_count` instead of `ek_timer_poll` when you need to track overruns. Both consume the same deadlines. A periodic timer returns the number of elapsed periods in constant time. A one-shot returns 1 just once. An idle timer returns 0.
+
+The [timer example](examples/timer.c) assumes one measurement per successful poll. At 350 ms, three deadlines have passed but only one measurement can be taken. The next deadline stays at 400 ms.
+
+```sh
+gcc -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c examples/timer.c -o timer.exe
+./timer.exe
+```
+
+```text
+350 ms: 3 due, 2 skipped
+399 ms: 0 due, 0 skipped
+400 ms: 1 due, 0 skipped
+```
 
 ## Use in firmware
 
