@@ -88,3 +88,11 @@ bool ek_dispatch(uint8_t *state, uint8_t event,
     }
     return false;
 }
+
+bool ek_timer_remaining(const ek_timer *timer, uint32_t now_ms, uint32_t *remaining_ms)
+{
+    if (!timer || !timer->active || !timer->interval || !remaining_ms) return false;
+    const uint32_t elapsed = now_ms - timer->start;
+    *remaining_ms = elapsed >= timer->interval ? 0 : timer->interval - elapsed;
+    return true;
+}

@@ -29,7 +29,7 @@ This is one possible firmware design. Each module works independently. The demo 
 | Module | API | Behavior |
 | --- | --- | --- |
 | State machine | ek_dispatch | First matching state and event wins |
-| Software timer | ek_timer_start, ek_timer_poll, ek_timer_poll_count, ek_timer_stop | One-shot or periodic, rollover aware |
+| Software timer | ek_timer_start, ek_timer_poll, ek_timer_poll_count, ek_timer_remaining, ek_timer_stop | One-shot or periodic, rollover aware |
 | Byte FIFO | ek_push, ek_pop | Rejects overflow, preserves unread bytes |
 | Moving average | ek_mean | Averages available uint16_t samples, rounding down |
 | Button debounce | ek_update | Reports both edges after a stable interval |
@@ -118,10 +118,16 @@ gcc -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c examples/t
 ```
 
 ```text
-350 ms: 3 due, 2 skipped
-399 ms: 0 due, 0 skipped
-400 ms: 1 due, 0 skipped
+350 ms: 3 due, 2 skipped, 50 ms left
+399 ms: 0 due, 0 skipped, 1 ms left
+400 ms: 1 due, 0 skipped, 100 ms left
 ```
+
+### Inspect the next deadline
+
+Call `ek_timer_remaining(&timer, now_ms, &wait_ms)` to plan the next wake-up without consuming any events. For an active timer it returns true and writes the delay in milliseconds. Zero means a deadline is due. A stopped timer, a consumed one-shot or a null pointer returns false and leaves the output unchanged.
+
+In the example above, querying at 350 ms **before** polling yields 0 ms. Polling still reports three elapsed periods. Querying again **after** polling yields 50 ms until the 400 ms deadline.
 
 ## Use in firmware
 

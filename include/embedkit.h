@@ -27,6 +27,8 @@ bool ek_timer_start(ek_timer *timer, uint32_t now_ms, uint32_t interval_ms, bool
 /* Consume due periods. One-shots return at most one. Shares state with poll. */
 uint32_t ek_timer_poll_count(ek_timer *timer, uint32_t now_ms);
 bool ek_timer_poll(ek_timer *timer, uint32_t now_ms);
+/* Read without consuming a deadline. False leaves the output unchanged. */
+bool ek_timer_remaining(const ek_timer *timer, uint32_t now_ms, uint32_t *remaining_ms);
 void ek_timer_stop(ek_timer *timer);
 
 /* Zero-initialize before use. Storage must remain valid throughout use. */

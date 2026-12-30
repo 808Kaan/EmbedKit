@@ -100,9 +100,32 @@ static void period_counts(void)
     assert(ek_timer_poll_count(&t, 0) == 1);
 }
 
+static void remaining_time(void)
+{
+    ek_timer t = {0};
+    uint32_t ms = 42;
+    assert(!ek_timer_remaining(NULL, 0, &ms));
+    assert(!ek_timer_remaining(&t, 0, &ms) && ms == 42);
+    assert(ek_timer_start(&t, 0, 100, true));
+    assert(!ek_timer_remaining(&t, 0, NULL));
+    assert(ek_timer_remaining(&t, 350, &ms) && ms == 0);
+    assert(ek_timer_poll_count(&t, 350) == 3);
+    assert(ek_timer_remaining(&t, 350, &ms) && ms == 50);
+    ek_timer_stop(&t);
+    assert(!ek_timer_remaining(&t, 351, &ms) && ms == 50);
+    assert(ek_timer_start(&t, UINT32_MAX - 4, 10, false));
+    assert(ek_timer_remaining(&t, 4, &ms) && ms == 1);
+    assert(ek_timer_remaining(&t, 5, &ms) && ms == 0);
+    assert(ek_timer_poll(&t, 5));
+    assert(!ek_timer_remaining(&t, 5, &ms));
+    assert(ek_timer_start(&t, 1, UINT32_MAX, true));
+    assert(ek_timer_remaining(&t, 1, &ms) && ms == UINT32_MAX);
+}
+
 int main(void)
 {
     transitions();
+    remaining_time();
     period_counts();
     timers();
     fifo();
