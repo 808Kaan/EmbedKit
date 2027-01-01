@@ -13,6 +13,10 @@ typedef struct {
     uint8_t from, event, to;
 } ek_transition;
 
+/* Preview the first matching destination. On failure, next is unchanged. */
+bool ek_next_state(uint8_t state, uint8_t event, const ek_transition *table,
+                   size_t count, uint8_t *next);
+
 bool ek_dispatch(uint8_t *state, uint8_t event,
                  const ek_transition *table, size_t count);
 

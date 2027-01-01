@@ -76,17 +76,23 @@ void ek_timer_stop(ek_timer *timer)
     if (timer) timer->active = false;
 }
 
-bool ek_dispatch(uint8_t *state, uint8_t event,
-                 const ek_transition *table, size_t count)
+bool ek_next_state(uint8_t state, uint8_t event, const ek_transition *table,
+                   size_t count, uint8_t *next)
 {
-    if (!state || !table) return false;
+    if (!next || !table) return false;
     for (size_t i = 0; i < count; ++i) {
-        if (table[i].from == *state && table[i].event == event) {
-            *state = table[i].to;
+        if (table[i].from == state && table[i].event == event) {
+            *next = table[i].to;
             return true;
         }
     }
     return false;
+}
+
+bool ek_dispatch(uint8_t *state, uint8_t event,
+                 const ek_transition *table, size_t count)
+{
+    return state && ek_next_state(*state, event, table, count, state);
 }
 
 bool ek_timer_remaining(const ek_timer *timer, uint32_t now_ms, uint32_t *remaining_ms)

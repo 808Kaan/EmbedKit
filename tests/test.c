@@ -122,8 +122,22 @@ static void remaining_time(void)
     assert(ek_timer_remaining(&t, 1, &ms) && ms == UINT32_MAX);
 }
 
+static void preview(void)
+{
+    const ek_transition rules[] = {{0, 1, 2}, {0, 1, 3}, {2, 1, 2}, {2, 255, 0}};
+    uint8_t next = 77;
+    assert(!ek_next_state(0, 1, NULL, 4, &next));
+    assert(!ek_next_state(0, 1, rules, 0, &next));
+    assert(!ek_next_state(0, 1, rules, 4, NULL));
+    assert(!ek_next_state(0, 2, rules, 4, &next) && next == 77);
+    assert(ek_next_state(0, 1, rules, 4, &next) && next == 2);
+    assert(ek_next_state(2, 1, rules, 4, &next) && next == 2);
+    assert(ek_next_state(2, 255, rules, 4, &next) && next == 0);
+}
+
 int main(void)
 {
+    preview();
     transitions();
     remaining_time();
     period_counts();

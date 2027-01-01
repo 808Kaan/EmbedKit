@@ -28,7 +28,7 @@ This is one possible firmware design. Each module works independently. The demo 
 
 | Module | API | Behavior |
 | --- | --- | --- |
-| State machine | ek_dispatch | First matching state and event wins |
+| State machine | ek_next_state, ek_dispatch | First matching state and event wins |
 | Software timer | ek_timer_start, ek_timer_poll, ek_timer_poll_count, ek_timer_remaining, ek_timer_stop | One-shot or periodic, rollover aware |
 | Byte FIFO | ek_push, ek_pop | Rejects overflow, preserves unread bytes |
 | Moving average | ek_mean | Averages available uint16_t samples, rounding down |
@@ -78,11 +78,14 @@ gcc -std=c99 -Wall -Wextra -Werror -pedantic -Iinclude src/embedkit.c examples/m
 ```
 
 ```text
+preview idle -> sampling
 handled sampling
 handled fault
 ignored fault
 handled idle
 ```
+
+Use `ek_next_state(state, START, rules, count, &next)` to preview a command before applying it. Pass a separate output variable so the current state stays unchanged. A rejected event leaves the output untouched. A self-loop is valid even when the destination equals the current state.
 
 Pass a pointer to your current uint8_t state, an event, a table and its entry count to ek_dispatch. The first matching row handles the event, including self-loops. A missing match, empty table or null argument returns false without modifying the state. Each call scans at most the supplied row count and uses constant extra space.
 
